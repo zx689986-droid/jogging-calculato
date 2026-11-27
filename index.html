@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>조깅 기록 계산기 | 慢跑记录计算器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 헤더 / 头部 -->
+    <header class="app-header">
+      <div class="badge">RUNNING LOG CALCULATOR</div>
+      <h1 class="app-title">
+        <span class="ko">🏃‍♂️ 조깅 기록 계산기</span>
+        <span class="cn">慢跑记录计算器</span>
+      </h1>
+      <p class="app-subtitle">
+        <span class="ko">달린 거리와 소요 시간을 입력하여 페이스와 소모 칼로리를 확인하세요.</span>
+        <span class="cn">输入跑步距离和用时，轻松计算平均配速与消耗热量。</span>
+      </p>
+    </header>
+
+    <main class="main-content">
+      <!-- 입력 폼 카드 / 输入表单卡片 -->
+      <section class="card form-card">
+        <h2 class="card-title">
+          <span class="ko">📝 기록 입력</span>
+          <span class="cn">输入跑步数据</span>
+        </h2>
+
+        <form id="calc-form" onsubmit="event.preventDefault(); calculate();">
+          <div class="input-grid">
+            <!-- 1. 달린 거리 / 距离 -->
+            <div class="form-group">
+              <label for="distance">
+                <span class="label-ko">달린 거리 (km)</span>
+                <span class="label-cn">跑步距离 (公里)</span>
+              </label>
+              <div class="input-wrapper">
+                <input 
+                  type="number" 
+                  id="distance" 
+                  step="0.01" 
+                  min="0.01" 
+                  placeholder="예: 5.0 / 例: 5.0" 
+                  required
+                >
+                <span class="input-unit">km</span>
+              </div>
+            </div>
+
+            <!-- 2. 소요 시간 / 用时 -->
+            <div class="form-group">
+              <label for="time">
+                <span class="label-ko">소요 시간 (분)</span>
+                <span class="label-cn">所需时间 (分钟)</span>
+              </label>
+              <div class="input-wrapper">
+                <input 
+                  type="number" 
+                  id="time" 
+                  step="0.1" 
+                  min="0.1" 
+                  placeholder="예: 30 / 例: 30" 
+                  required
+                >
+                <span class="input-unit">min</span>
+              </div>
+            </div>
+
+            <!-- 3. 체중 / 体重 (선택 사항) -->
+            <div class="form-group full-width">
+              <label for="weight">
+                <span class="label-ko">체중 (kg) <span class="tag-opt">선택 · 기본 65kg</span></span>
+                <span class="label-cn">体重 (公斤) <span class="tag-opt">选填 · 默认 65kg</span></span>
+              </label>
+              <div class="input-wrapper">
+                <input 
+                  type="number" 
+                  id="weight" 
+                  step="0.5" 
+                  min="20" 
+                  max="250" 
+                  value="65" 
+                  placeholder="65"
+                >
+                <span class="input-unit">kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 유효성 검사 알림창 / 验证提示 -->
+          <div id="alert-box" class="alert-box hidden" role="alert"></div>
+
+          <!-- 버튼 그룹 / 按钮组 -->
+          <div class="btn-group">
+            <button type="submit" id="btn-calc" class="btn btn-primary">
+              <span class="btn-ko">⚡ 계산하기</span>
+              <span class="btn-cn">开始计算</span>
+            </button>
+            <button type="button" id="btn-reset" class="btn btn-secondary" onclick="resetForm();">
+              <span class="btn-ko">🔄 초기화</span>
+              <span class="btn-cn">重置</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 결과 영역 / 结果展示区 -->
+      <section id="result-section" class="card result-card">
+        <h2 class="card-title">
+          <span class="ko">📊 분석 결과</span>
+          <span class="cn">数据分析结果</span>
+        </h2>
+
+        <div class="stats-grid">
+          <!-- 페이스 / 配速 -->
+          <div class="stat-card highlight">
+            <div class="stat-header">
+              <span class="stat-icon">⏱️</span>
+              <div class="stat-label">
+                <span class="ko">평균 페이스</span>
+                <span class="cn">平均配速</span>
+              </div>
+            </div>
+            <div class="stat-body">
+              <div id="res-pace" class="stat-value">--' --"</div>
+              <div class="stat-unit">
+                <span class="ko">분/km</span> · <span class="cn">分/公里</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 예상 소모 칼로리 / 消耗热量 -->
+          <div class="stat-card highlight-orange">
+            <div class="stat-header">
+              <span class="stat-icon">🔥</span>
+              <div class="stat-label">
+                <span class="ko">예상 소모 칼로리</span>
+                <span class="cn">预估消耗热量</span>
+              </div>
+            </div>
+            <div class="stat-body">
+              <div id="res-calories" class="stat-value">--</div>
+              <div class="stat-unit">
+                <span class="ko">kcal (칼로리)</span> · <span class="cn">千卡</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 평균 속도 / 平均速度 -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-icon">⚡</span>
+              <div class="stat-label">
+                <span class="ko">평균 시속</span>
+                <span class="cn">平均速度</span>
+              </div>
+            </div>
+            <div class="stat-body">
+              <div id="res-speed" class="stat-value">--</div>
+              <div class="stat-unit">
+                <span class="ko">km/h</span> · <span class="cn">公里/小时</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 운동 피드백 / 运动评价 -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-icon">🏅</span>
+              <div class="stat-label">
+                <span class="ko">페이스 등급</span>
+                <span class="cn">配速等级</span>
+              </div>
+            </div>
+            <div class="stat-body">
+              <div id="res-grade" class="stat-grade">기록을 입력하세요</div>
+              <div id="res-feedback" class="stat-feedback">
+                <span class="ko">거리와 시간을 입력 후 계산 버튼을 누르세요.</span>
+                <span class="cn">输入距离和时间后点击计算按钮。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 페이스 참고 가이드 / 配速参考指南 -->
+      <section class="card guide-card">
+        <h2 class="card-title">
+          <span class="ko">💡 조깅 페이스 기준표</span>
+          <span class="cn">慢跑配速参考标准</span>
+        </h2>
+        <div class="table-responsive">
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th><span class="ko">구분</span> / <span class="cn">类别</span></th>
+                <th><span class="ko">페이스 (분/km)</span> / <span class="cn">配速 (分/公里)</span></th>
+                <th><span class="ko">운동 효과</span> / <span class="cn">运动效果</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="ko">🌱 초보 및 회복</span><br><span class="cn">初学与恢复</span></td>
+                <td><strong>7'00" ~ 8'30"</strong></td>
+                <td><span class="ko">편안한 호흡, 기초 체력 증진</span><br><span class="cn">呼吸轻松，提升基础耐力</span></td>
+              </tr>
+              <tr>
+                <td><span class="ko">🏃 표준 조깅</span><br><span class="cn">标准慢跑</span></td>
+                <td><strong>6'00" ~ 7'00"</strong></td>
+                <td><span class="ko">체지방 연소 및 심폐 지구력 강화</span><br><span class="cn">高效燃脂，增强心肺功能</span></td>
+              </tr>
+              <tr>
+                <td><span class="ko">🔥 중상급 러닝</span><br><span class="cn">进阶跑步</span></td>
+                <td><strong>5'00" ~ 6'00"</strong></td>
+                <td><span class="ko">유산소 운동 극대화, 마라톤 대비</span><br><span class="cn">强化耐力，备战马拉松</span></td>
+              </tr>
+              <tr>
+                <td><span class="ko">⚡ 상급 레이스</span><br><span class="cn">高级竞速</span></td>
+                <td><strong>5'00" 미만 / 以下</strong></td>
+                <td><span class="ko">스피드 및 고강도 심폐 훈련</span><br><span class="cn">速度与高强度心肺训练</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- 푸터 / 页脚 -->
+    <footer class="app-footer">
+      <p class="footer-cheer">
+        <span class="ko">🌿 오늘도 나만의 페이스로 건강하게 달리세요!</span>
+        <span class="cn">🌿 今天也按照属于自己的节奏健康奔跑吧！</span>
+      </p>
+      <p class="footer-copy">
+        © 2026 조깅 기록 계산기 | 慢跑记录计算器
+      </p>
+    </footer>
+  </div>
+
+  <!-- 인라인 자바스크립트 / 内联 JavaScript (외부 파일 불필요) -->
+  <script>
+    function calculate() {
+      const distInput = document.getElementById('distance');
+      const timeInput = document.getElementById('time');
+      const weightInput = document.getElementById('weight');
+      const alertBox = document.getElementById('alert-box');
+
+      const dist = parseFloat(distInput.value);
+      const time = parseFloat(timeInput.value);
+      let weight = parseFloat(weightInput.value);
+
+      // 체중 미입력 또는 0 이하일 경우 기본값 65kg 적용
+      if (isNaN(weight) || weight <= 0) {
+        weight = 65;
+        weightInput.value = 65;
+      }
+
+      // 유효성 검사: 거리와 시간은 0보다 커야 함
+      if (isNaN(dist) || dist <= 0 || isNaN(time) || time <= 0) {
+        alertBox.innerHTML = `
+          <span class="ko">⚠️ 거리와 시간을 모두 0보다 큰 숫자로 올바르게 입력해 주세요.</span>
+          <span class="cn">⚠️ 请输入大于0的有效距离和所需时间。</span>
+        `;
+        alertBox.classList.remove('hidden');
+        return;
+      }
+
+      // 알림창 숨김
+      alertBox.classList.add('hidden');
+
+      // 1. 페이스 계산 (Pace: 총 분 / 총 km)
+      const paceTotalMin = time / dist;
+      const paceMin = Math.floor(paceTotalMin);
+      let paceSec = Math.round((paceTotalMin - paceMin) * 60);
+      let finalMin = paceMin;
+      if (paceSec === 60) {
+        finalMin += 1;
+        paceSec = 0;
+      }
+      const paceSecStr = paceSec < 10 ? '0' + paceSec : paceSec.toString();
+      const paceFormatted = finalMin + "' " + paceSecStr + '"';
+
+      // 2. 평균 속도 계산 (Speed: km / (분/60) = km/h)
+      const speed = (dist / (time / 60)).toFixed(1);
+
+      // 3. 칼로리 계산 공식
+      // 표준 운동 생리학 공식: kcal = 체중(kg) × 거리(km) × 1.036
+      const calories = Math.round(weight * dist * 1.036);
+
+      // 4. 페이스 등급 및 피드백 판별
+      let gradeKo = '', gradeCn = '', descKo = '', descCn = '';
+      if (paceTotalMin < 5.0) {
+        gradeKo = '⚡ 상급 레이스';
+        gradeCn = '⚡ 高级竞速';
+        descKo = '매우 빠른 페이스입니다! 충분한 스트레칭과 부상에 주의하세요.';
+        descCn = '配速极快！请注意充分热身和预防运动损伤。';
+      } else if (paceTotalMin < 6.0) {
+        gradeKo = '🔥 중상급 러닝';
+        gradeCn = '🔥 进阶跑步';
+        descKo = '숙련된 러너의 활기찬 속도입니다. 심폐 지구력이 크게 향상됩니다.';
+        descCn = '熟练跑者的充满活力的节奏，能大幅提升心肺耐力。';
+      } else if (paceTotalMin < 7.0) {
+        gradeKo = '🏃 표준 조깅';
+        gradeCn = '🏃 标准慢跑';
+        descKo = '지방 연소와 심폐 건강 증진에 가장 이상적인 페이스입니다.';
+        descCn = '燃脂与增强心肺健康的理想慢跑配速。';
+      } else if (paceTotalMin < 8.5) {
+        gradeKo = '🌱 초보 & 회복';
+        gradeCn = '🌱 初学与恢复';
+        descKo = '옆 사람과 편안하게 대화하며 달릴 수 있는 기분 좋은 페이스입니다.';
+        descCn = '能与身边人轻松交谈，感觉舒适无负担的恢复跑配速。';
+      } else {
+        gradeKo = '🚶 가벼운 조깅 / 파워워킹';
+        gradeCn = '🚶 轻松慢跑与健步走';
+        descKo = '기초 체력을 다지기에 좋습니다. 꾸준히 이어가 보세요!';
+        descCn = '非常适合夯实基础体能，保持好习惯，坚持就是胜利！';
+      }
+
+      // 화면 업데이트
+      document.getElementById('res-pace').textContent = paceFormatted;
+      document.getElementById('res-calories').textContent = calories.toLocaleString();
+      document.getElementById('res-speed').textContent = speed;
+
+      document.getElementById('res-grade').innerHTML = `
+        <span class="ko">${gradeKo}</span>
+        <span class="cn">${gradeCn}</span>
+      `;
+      document.getElementById('res-feedback').innerHTML = `
+        <span class="ko">${descKo}</span>
+        <span class="cn">${descCn}</span>
+      `;
+
+      // 모바일 등에서 결과가 보이도록 자연스럽게 스크롤
+      const resultCard = document.getElementById('result-section');
+      resultCard.classList.add('active-result');
+    }
+
+    function resetForm() {
+      document.getElementById('distance').value = '';
+      document.getElementById('time').value = '';
+      document.getElementById('weight').value = '65';
+      document.getElementById('alert-box').classList.add('hidden');
+
+      document.getElementById('res-pace').textContent = "--' --\"";
+      document.getElementById('res-calories').textContent = "--";
+      document.getElementById('res-speed').textContent = "--";
+      document.getElementById('res-grade').innerHTML = `
+        <span class="ko">기록을 입력하세요</span>
+        <span class="cn">请输入记录</span>
+      `;
+      document.getElementById('res-feedback').innerHTML = `
+        <span class="ko">거리와 시간을 입력 후 계산 버튼을 누르세요.</span>
+        <span class="cn">输入距离和时间后点击计算按钮。</span>
+      `;
+      document.getElementById('result-section').classList.remove('active-result');
+    }
+  </script>
+</body>
+</html>
