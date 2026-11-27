@@ -62,7 +62,7 @@ $$\text{평균 시속(km/h)} = \frac{\text{달린 거리(km)}}{\text{소요 시�
 
 2. **브라우저 주소창 입력 / 浏览器地址栏输入**:
    - 브라우저 주소창에 파일 경로를 직접 입력하여 접속할 수도 있습니다:
-   - `file:///C:/jogging-calculator/index.html`
+   - https://zx689986-droid.github.io/jogging-calculato/
 
 ---
 
